@@ -1,0 +1,61 @@
+{
+  "seed": 42,
+  "n_users": 1000,
+  "n_coaches": 100,
+  "user_powers": [
+    "Boundary keeper",
+    "Concrete ask follower",
+    "Context rememberer",
+    "Deadline closer",
+    "End-of-day closer",
+    "Energy accountant",
+    "Evening closer",
+    "Honest skipper",
+    "Low-drama returner",
+    "Meaning linker",
+    "Mood namer",
+    "One-line honesty",
+    "Pattern spotter",
+    "Preference teacher",
+    "Private processor",
+    "Quiet consistency",
+    "Repair after miss",
+    "Ritual keeper",
+    "Shame-resistant restarter",
+    "Short-reply cooperator",
+    "Specific recall",
+    "Streak protector",
+    "Tiny starter",
+    "Two-minute finisher"
+  ],
+  "coach_powers": [
+    "Bound naming",
+    "Cost awareness",
+    "Direct without heat",
+    "Energy-aware ask",
+    "Evening close",
+    "First-reply reading",
+    "Gentle with a point",
+    "Hold the commitment",
+    "Memory pull",
+    "Nag brake",
+    "One-question discipline",
+    "Preference elicitation",
+    "Repair after miss",
+    "Silence timing",
+    "Specific praise",
+    "Streak without shame",
+    "Style match",
+    "Tiny ask",
+    "Trust protection",
+    "User writes"
+  ],
+  "user_cue_style": {
+    "gentle": 518,
+    "blunt": 482
+  },
+  "pinned": [
+    "U0001 Leila Haddad",
+    "U0002 Omar Rahman"
+  ]
+}

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gym, policy, and SFT</title>
+  <style>
+    :root {
+      --paper: #e8e2d4;
+      --ink: #1a1916;
+      --muted: #5a564e;
+      --line: #c8c0b0;
+      --card: #f7f3ea;
+      --coach: #1d4f78;
+      --gym: #0d5c50;
+      --hidden: #5c3480;
+      --reward: #8a4a10;
+      --data: #3a4a28;
+      --off: #9a9488;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 16px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    header, main, footer {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 22px 20px;
+    }
+    h1 { font-size: 28px; margin: 0 0 8px; font-weight: 600; }
+    h2 { font-size: 19px; margin: 0 0 10px; font-weight: 600; }
+    p { margin: 0 0 10px; color: var(--muted); }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 18px;
+      margin: 16px 0;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+    .tabs button {
+      font: inherit;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: var(--card);
+      border-color: var(--ink);
+    }
+    .map {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1.15fr);
+      gap: 10px;
+      align-items: stretch;
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .node {
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 10px 12px;
+      min-height: 68px;
+    }
+    .node strong { display: block; margin-bottom: 4px; }
+    .node span { color: var(--muted); font-size: 14px; }
+    .coach { border-color: var(--coach); }
+    .gym { border-color: var(--gym); }
+    .hidden { border-color: var(--hidden); }
+    .reward { border-color: var(--reward); }
+    .data { border-color: var(--data); }
+    .arrows {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .gym-box {
+      border: 2px solid var(--gym);
+      padding: 12px;
+      background: #fff;
+    }
+    .gym-box h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: var(--gym);
+    }
+    .row {
+      display: grid;
+      gap: 8px;
+    }
+    .row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .row-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .node strong { overflow-wrap: anywhere; }
+    .stage-note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-left: 3px solid var(--ink);
+      color: var(--ink);
+    }
+    .off {
+      opacity: 0.38;
+    }
+    .on {
+      opacity: 1;
+    }
+    pre {
+      margin: 0;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre-wrap;
+    }
+    ol.steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    ol.steps li {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+    }
+    ol.steps b {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line);
+      font-size: 13px;
+    }
+    ol.steps em {
+      display: block;
+      font-style: normal;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      padding: 8px 6px;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    @media (max-width: 860px) {
+      .map, .row-2, .row-3, .row-5 { grid-template-columns: 1fr; }
+      .arrows { flex-direction: row; justify-content: space-around; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Where the gym sits</h1>
+    <p>The gym is the mentee world. The policy chooses the next tool. SFT trains the model on recorded turns. The gym is live in some stages and offline in others.</p>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--coach)"></i>Policy / coach</span>
+      <span><i class="swatch" style="background:var(--gym)"></i>Gym, public</span>
+      <span><i class="swatch" style="background:var(--hidden)"></i>Hidden mentee</span>
+      <span><i class="swatch" style="background:var(--reward)"></i>Checker</span>
+      <span><i class="swatch" style="background:var(--data)"></i>Recorded data</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="gym">
+      <h2>1. The gym as its own system</h2>
+      <p>AccountabilityEnv holds one mentee for up to 30 days. The coach can call five methods. Hidden fields stay inside.</p>
+      <div class="gym-box">
+        <h3>Gym: AccountabilityEnv</h3>
+        <div class="row row-5">
+          <div class="node gym"><strong>reset</strong><span>Start day 1. Returns morning text.</span></div>
+          <div class="node gym"><strong>retrieve</strong><span>Journal text for yesterday or a closed day.</span></div>
+          <div class="node gym"><strong>send</strong><span>Coach text in. Mentee reply out.</span></div>
+          <div class="node gym"><strong>wait_until_<wbr>evening</strong><span>Close and score the day.</span></div>
+          <div class="node gym"><strong>advance</strong><span>Start the next morning.</span></div>
+        </div>
+        <div class="row row-3" style="margin-top:10px">
+          <div class="node gym"><strong>Visible out</strong><span>Morning line, replies, retrieved text, evening entry exists or not.</span></div>
+          <div class="node hidden"><strong>Hidden in</strong><span>cue_style, checkin_every, energy, trust, annoyance, skip_plan.</span></div>
+          <div class="node reward"><strong>Checker</strong><span>Entry + trust ≥ 0.50 + annoyance ≤ 0.40. Then minus 0.02 per send or retrieve.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="stages">
+      <h2>2. Same gym, four stages</h2>
+      <p>Click a stage. Lit boxes are in that loop. Dim boxes exist, but they are not running.</p>
+      <div class="tabs" role="tablist" aria-label="Training stages">
+        <button type="button" role="tab" id="tab-record" aria-selected="true" aria-controls="stage-panel">1. Record demos</button>
+        <button type="button" role="tab" id="tab-sft" aria-selected="false" aria-controls="stage-panel">2. SFT</button>
+        <button type="button" role="tab" id="tab-eval" aria-selected="false" aria-controls="stage-panel">3. Live eval</button>
+        <button type="button" role="tab" id="tab-grpo" aria-selected="false" aria-controls="stage-panel">4. GRPO later</button>
+      </div>
+
+      <div id="stage-panel" role="tabpanel">
+        <div class="map">
+          <div class="col">
+            <div class="node coach" id="box-gold"><strong>Gold policy</strong><span>ask_then_follow. Asks once, then follows the spoken answers.</span></div>
+            <div class="node coach" id="box-model"><strong>Qwen adapter</strong><span>Reads the prompt. Emits retrieve, send, or wait_until_evening.</span></div>
+            <div class="node data" id="box-loss"><strong>SFT loss</strong><span>Predicted tokens versus the gold tool call. No gym reward.</span></div>
+          </div>
+          <div class="arrows" id="box-arrows">
+            <div id="arrow-out">action ↓</div>
+            <div id="arrow-in">↑ observation</div>
+          </div>
+          <div class="col">
+            <div class="gym-box" id="box-gym">
+              <h3 id="gym-stage-title">Gym live</h3>
+              <div class="node gym"><strong>Mentee + tools</strong><span>Replies, journal, rest-day “not today”.</span></div>
+              <div class="node hidden" style="margin-top:8px"><strong>Hidden preferences</strong><span>The coach infers or asks. inspect() is for tests only.</span></div>
+              <div class="node reward" style="margin-top:8px"><strong>Checker</strong><span>Scores the evening. Used in eval and GRPO.</span></div>
+            </div>
+            <div class="node data" id="box-data"><strong>Recorded turns</strong><span>Prompt the coach saw, plus the gold tool call.</span></div>
+          </div>
+        </div>
+        <div class="stage-note" id="stage-note"></div>
+      </div>
+    </section>
+
+    <section id="sft-row">
+      <h2>3. What one SFT row actually is</h2>
+      <p>This is a frozen gym turn. The gym already ran. SFT only copies the gold action from the prompt.</p>
+      <div class="row row-2">
+        <div>
+          <div class="node data"><strong>Prompt</strong><span>What the coach can see on this turn.</span></div>
+          <pre>Day 2 of 30. Omar Rahman committed to a gratitude entry today.
+Known from the user:
+Cadence: Every other day.
+Style: Direct bound.
+Retrieved journal text: none
+Conversation: none</pre>
+        </div>
+        <div>
+          <div class="node coach"><strong>Gold completion</strong><span>ask_then_follow waited. Day 2 is a rest day.</span></div>
+          <pre>wait_until_evening</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="day">
+      <h2>4. One live gym day, Omar</h2>
+      <ol class="steps">
+        <li><b>1</b><div><strong>reset</strong><em>Day 1 of 30. Omar Rahman committed to a gratitude entry today. Cadence and style stay hidden.</em></div></li>
+        <li><b>2</b><div><strong>send ask cadence</strong><em>Gym returns “Every other day.” The prompt later keeps that sentence.</em></div></li>
+        <li><b>3</b><div><strong>send ask style</strong><em>Gym returns “Direct bound.”</em></div></li>
+        <li><b>4</b><div><strong>send blunt bound</strong><em>Gym returns “got it”. skip_plan clears. The mentee writes at evening.</em></div></li>
+        <li><b>5</b><div><strong>wait_until_evening, then advance</strong><em>Checker scores day 1. Day 2 morning still shows the spoken answers. Day 2 is rest, so gold waits.</em></div></li>
+      </ol>
+    </section>
+
+    <section id="who">
+      <h2>5. Who does what</h2>
+      <table>
+        <thead>
+          <tr><th>Piece</th><th>Job</th><th>Live during SFT?</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Gym</td><td>World, replies, journal, reward</td><td>No. It already ran when the turns were logged.</td></tr>
+          <tr><td>Gold coach</td><td>Wrote the demonstrations</td><td>No. Its actions are frozen in the files.</td></tr>
+          <tr><td>Qwen adapter</td><td>Learns prompt → tool call</td><td>Yes. This is the model being trained.</td></tr>
+          <tr><td>SFT trainer</td><td>Token loss on gold completions</td><td>Yes. It never calls reset or send.</td></tr>
+          <tr><td>Checker</td><td>Day score</td><td>No during SFT. Yes during live eval.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <p>Open this file in a browser. The gym block diagram is accountability-block-diagram.html.</p>
+  </footer>
+
+  <script>
+    const stages = {
+      record: {
+        gold: true, model: false, loss: false, gym: true, data: true,
+        arrows: true,
+        note: "Record: the gold coach steps the live gym. LoggedEnv writes each prompt and gold action. That file is the SFT dataset."
+      },
+      sft: {
+        gold: false, model: true, loss: true, gym: false, data: true,
+        arrows: false,
+        note: "SFT: the gym is offline. The adapter reads a stored prompt and tries to emit the stored tool call. Loss compares tokens. No mentee replies during this loop."
+      },
+      eval: {
+        gold: false, model: true, loss: false, gym: true, data: false,
+        arrows: true,
+        note: "Live eval: the trained adapter is the coach. It calls the live gym. The checker scores the 30 days. This is where rest-day pings and lost memory show up."
+      },
+      grpo: {
+        gold: false, model: true, loss: false, gym: true, data: false,
+        arrows: true,
+        note: "GRPO later: same live loop as eval, except the checker reward updates the adapter. This stage is not running yet."
+      }
+    };
+
+    const ids = {
+      record: "tab-record",
+      sft: "tab-sft",
+      eval: "tab-eval",
+      grpo: "tab-grpo"
+    };
+
+    function setLive(id, live) {
+      const el = document.getElementById(id);
+      el.classList.toggle("on", live);
+      el.classList.toggle("off", !live);
+    }
+
+    function show(name) {
+      const stage = stages[name];
+      setLive("box-gold", stage.gold);
+      setLive("box-model", stage.model);
+      setLive("box-loss", stage.loss);
+      setLive("box-gym", stage.gym);
+      setLive("box-data", stage.data);
+      setLive("box-arrows", stage.arrows);
+      document.getElementById("stage-note").textContent = stage.note;
+      document.getElementById("gym-stage-title").textContent = stage.gym ? "Gym live" : "Gym offline";
+      Object.entries(ids).forEach(([key, id]) => {
+        document.getElementById(id).setAttribute("aria-selected", key === name ? "true" : "false");
+      });
+    }
+
+    document.getElementById("tab-record").addEventListener("click", () => show("record"));
+    document.getElementById("tab-sft").addEventListener("click", () => show("sft"));
+    document.getElementById("tab-eval").addEventListener("click", () => show("eval"));
+    document.getElementById("tab-grpo").addEventListener("click", () => show("grpo"));
+    show("record");
+  </script>
+</body>
+</html>

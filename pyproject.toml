@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "accountability-rl-gym"
+version = "0.1.0"
+description = "RL gym for a simulated accountability coach and a rule-based mentee."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+train = [
+    "torch",
+    "transformers",
+    "datasets",
+    "trl",
+    "peft",
+    "accelerate",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["accountability_env*"]
+
+[tool.setuptools.package-data]
+accountability_env = ["data/*.jsonl", "data/*.json", "SPEC.md", "*.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
